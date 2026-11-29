@@ -2,18 +2,18 @@
   "artifact": "1inch Android passive Web context admission diagnostic",
   "generatedAt": "2026-11-29T06:37:00Z",
   "repository": "https://github.com/NasserddineB/web-context-matrix-20261129",
-  "sourceCommit": "7135f3ecfeb9d66f122194128015fb35b71b2dc2",
+  "sourceCommit": "47073eab5bcd477f33469638882db719b1f5adba",
   "parentUrl": "https://nasserddineb.github.io/web-context-matrix-20261129/",
   "childAndCaptureOrigin": "https://favors-proc-movers-proud.trycloudflare.com",
   "githubPages": {
     "status": "built",
-    "deployedCommit": "7135f3ecfeb9d66f122194128015fb35b71b2dc2"
+    "deployedSourceHashesMatch": true
   },
   "sha256": {
     "index.html": "30f4058cbbf0de87d4a3968c193d8420abcc2caab3185401c14d4503f36ad9f2",
     "child.html": "109e471c984bb3bb454592b0f34ebc53abb3d6b4026aa09775da4dc65fd128e0",
     "server.py": "ba75197418396c39b3ded3f49add3b7b33e6906a30acaf7a0276d532087ba996",
-    "verify_capture.py": "9dcc953b0217cbb70be06ab267001a0966c892f518e08465b6606dd722efbb3f",
+    "verify_capture.py": "1359cf87e2217ca24a05d6d74d0acd7c2c65bdd8752a06365a86a2d99ab18b97",
     "README.md": "ae989eae1dae1c22a9d96ce91de562c09b14ababf4b09c488370bedd8eb0ba10",
     "liveParentResponse": "30f4058cbbf0de87d4a3968c193d8420abcc2caab3185401c14d4503f36ad9f2",
     "liveChildResponse": "109e471c984bb3bb454592b0f34ebc53abb3d6b4026aa09775da4dc65fd128e0"
