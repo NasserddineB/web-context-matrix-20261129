@@ -47,7 +47,10 @@ identity = next(p["data"] for p in payloads if p["kind"] == "wallet-identity")
 assert isinstance(identity["accounts"], list) and identity["accounts"], "no wallet account captured"
 assert isinstance(identity["chainId"], str) and identity["chainId"].startswith("0x"), "invalid chain id"
 
-final = {mode: values[-1] for mode, values in (("top", top), ("control", control), ("sandbox", sandbox))}
+final = {
+    mode: next(value for value in values if value["delayMs"] == 3000)
+    for mode, values in (("top", top), ("control", control), ("sandbox", sandbox))
+}
 exposed = {mode: value["postEvmMessageType"] == "function" for mode, value in final.items()}
 if not exposed["top"]:
     verdict = "INVALID_ENVIRONMENT_TOP_BRIDGE_ABSENT"
