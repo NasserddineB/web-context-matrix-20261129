@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame context probe</title>
+<pre id="status">Initializing passive frame probe…</pre>
+<script>
+const mode = new URLSearchParams(location.search).get('mode') || 'unknown';
+const status = document.querySelector('#status');
+let probeSequence = 0;
+function describe(name) {
+  let value;
+  try { value = window[name]; } catch (error) { return {type:'access-error', error:String(error)}; }
+  let own = false;
+  try { own = Object.prototype.hasOwnProperty.call(window, name); } catch {}
+  return {type:typeof value, own};
+}
+function probe(delayMs) {
+  const result = {
+    kind:'FRAME_PROBE',
+    mode,
+    probeSequence:++probeSequence,
+    delayMs,
+    capturedAt:new Date().toISOString(),
+    origin:location.origin,
+    href:location.href,
+    referrer:document.referrer,
+    isTop:window.top === window,
+    jsBridge:describe('jsBridge'),
+    ethereum:describe('ethereum'),
+    oneInchWallet:describe('OneInchIOSWallet'),
+    executeCallbackType:typeof window.OneInchIOSWallet?.executeCallback,
+    postEvmMessageType:typeof window.jsBridge?.postEvmMessage,
+    userAgent:navigator.userAgent
+  };
+  status.textContent += '\n' + JSON.stringify(result, null, 2);
+  parent.postMessage(result, '*');
+}
+for (const delay of [0, 500, 1500, 3000]) setTimeout(() => probe(delay), delay);
+</script>

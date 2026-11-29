@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1inch Android Web Context Diagnostic</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#111827}h1{font-size:1.4rem}section{border:1px solid #d1d5db;border-radius:10px;padding:14px;margin:14px 0}button{font:inherit;padding:10px 14px}button:disabled{opacity:.45}.ok{color:#067647}.bad{color:#b42318}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f4f6;padding:10px;border-radius:6px;font-size:12px}iframe{width:100%;height:190px;border:1px solid #9ca3af;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Passive Web Context Diagnostic</h1>
+<p>This page records bridge visibility in the top frame, an ordinary cross-origin child, and a sandboxed cross-origin child. It requests no signature and submits no transaction.</p>
+<section><b>Session</b><pre id="session"></pre><div id="state">Initializing…</div></section>
+<section><b>Top frame</b><pre id="top">Waiting…</pre></section>
+<section><b>Cross-origin control child</b><iframe id="control" title="Cross-origin control"></iframe><pre id="controlResult">Waiting…</pre></section>
+<section><b>Cross-origin sandboxed child</b><iframe id="sandbox" title="Cross-origin sandbox" sandbox="allow-scripts"></iframe><pre id="sandboxResult">Waiting…</pre></section>
+<section>
+  <b>Connected wallet identity</b>
+  <p>This step records the account and chain returned by the stock wallet. It does not sign or send anything.</p>
+  <button id="account" disabled>Record connected account</button>
+  <pre id="accountResult">Waiting for all three context probes…</pre>
+</section>
+<script>
+const BACKEND = 'https://favors-proc-movers-proud.trycloudflare.com';
+const sessionId = crypto.randomUUID();
+let clientSequence = 0;
+let fatal = false;
+const finalStored = {top:false, control:false, sandbox:false};
+const $ = id => document.getElementById(id);
+$('session').textContent = JSON.stringify({sessionId,parentOrigin:location.origin,parentUrl:location.href,childOrigin:BACKEND},null,2);
+function describe(name) {
+  let value;
+  try { value = window[name]; } catch (error) { return {type:'access-error',error:String(error)}; }
+  let own=false;
+  try { own=Object.prototype.hasOwnProperty.call(window,name); } catch {}
+  return {type:typeof value,own};
+}
+function envelope(kind, data) {
+  return {sessionId,clientSequence:++clientSequence,capturedAt:new Date().toISOString(),parentOrigin:location.origin,parentUrl:location.href,kind,data};
+}
+async function store(kind,data) {
+  const payload=envelope(kind,data);
+  const response=await fetch(BACKEND+'/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+  if(!response.ok) throw new Error('capture HTTP '+response.status);
+  const ack=await response.json();
+  if(!ack.ok||!ack.chainHash) throw new Error('invalid capture acknowledgement');
+  return {payload,ack};
+}
+function fail(error) {
+  fatal=true;
+  $('state').className='bad';
+  $('state').textContent='CAPTURE FAILED: '+String(error);
+  $('account').disabled=true;
+}
+function updateGate() {
+  if(fatal) return;
+  const ready=Object.values(finalStored).every(Boolean);
+  $('state').className=ready?'ok':'';
+  $('state').textContent=ready?'All context probes stored. Account recording is enabled.':'Capturing context probes…';
+  $('account').disabled=!ready;
+}
+function topProbe(delayMs) {
+  const result={mode:'top',probeSequence:delayMs===0?1:({500:2,1500:3,3000:4}[delayMs]),delayMs,capturedAt:new Date().toISOString(),origin:location.origin,href:location.href,isTop:window.top===window,jsBridge:describe('jsBridge'),ethereum:describe('ethereum'),oneInchWallet:describe('OneInchIOSWallet'),executeCallbackType:typeof window.OneInchIOSWallet?.executeCallback,postEvmMessageType:typeof window.jsBridge?.postEvmMessage,userAgent:navigator.userAgent};
+  $('top').textContent=JSON.stringify(result,null,2);
+  store('top-probe',result).then(({ack})=>{if(delayMs===3000){finalStored.top=true;$('top').textContent+='\nSTORED '+ack.chainHash;updateGate();}}).catch(fail);
+}
+window.addEventListener('message',event=>{
+  if(!event.data||event.data.kind!=='FRAME_PROBE') return;
+  const frame=event.source===$('control').contentWindow?'control':event.source===$('sandbox').contentWindow?'sandbox':null;
+  if(!frame||event.data.mode!==frame) return fail('frame identity mismatch');
+  const expectedOrigin=frame==='control'?BACKEND:'null';
+  if(event.origin!==expectedOrigin) return fail('unexpected '+frame+' event origin: '+event.origin);
+  const result={...event.data,parentObservedEventOrigin:event.origin,parentCorrelatedFrame:frame};
+  $(frame+'Result').textContent=JSON.stringify(result,null,2);
+  store('child-probe',result).then(({ack})=>{if(result.delayMs===3000){finalStored[frame]=true;$(frame+'Result').textContent+='\nSTORED '+ack.chainHash;updateGate();}}).catch(fail);
+});
+$('account').addEventListener('click',async()=>{
+  $('account').disabled=true;
+  try {
+    if(!window.ethereum||typeof window.ethereum.request!=='function') throw new Error('Stock EVM provider is unavailable in the top frame');
+    let accounts=await window.ethereum.request({method:'eth_accounts'});
+    let requestMethod='eth_accounts';
+    if(!Array.isArray(accounts)||accounts.length===0){accounts=await window.ethereum.request({method:'eth_requestAccounts'});requestMethod='eth_requestAccounts';}
+    const chainId=await window.ethereum.request({method:'eth_chainId'});
+    const result={requestMethod,accounts,chainId,providerType:typeof window.ethereum,capturedAt:new Date().toISOString()};
+    const {ack}=await store('wallet-identity',result);
+    $('accountResult').textContent=JSON.stringify({...result,storedChainHash:ack.chainHash},null,2);
+    $('state').className='ok';$('state').textContent='DIAGNOSTIC COMPLETE — no signature or transaction was requested.';
+  }catch(error){fail(error);$('accountResult').textContent=String(error);}
+});
+for(const delay of [0,500,1500,3000]) setTimeout(()=>topProbe(delay),delay);
+$('control').src=BACKEND+'/child?mode=control&session='+encodeURIComponent(sessionId);
+$('sandbox').src=BACKEND+'/child?mode=sandbox&session='+encodeURIComponent(sessionId);
+</script>
+</body>
+</html>
