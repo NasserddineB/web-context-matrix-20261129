@@ -1,3 +1,1 @@
-evidence/runtime/*
-!evidence/runtime/.gitkeep
 __pycache__/

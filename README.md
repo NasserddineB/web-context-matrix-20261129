@@ -1,14 +1,16 @@
 # 1inch Android Web Context Matrix
 
-Passive, production-app admission test for Android WebView bridge visibility.
+Passive production-app admission test for Android WebView bridge visibility.
 
 The page records four delayed probes in each context:
 
-1. GitHub Pages top frame;
-2. ordinary cross-origin child frame;
-3. cross-origin `sandbox="allow-scripts"` child frame.
+1. GitHub Pages top frame at `https://nasserddineb.github.io`;
+2. ordinary cross-origin child at the trailing-dot alias `https://nasserddineb.github.io.`;
+3. the same cross-origin child under `sandbox="allow-scripts"`.
 
-It then records the actual wallet account and chain returned by the stock EVM provider. It does **not** request a signature or submit a transaction.
+The alias serves byte-identical content from the same GitHub Pages deployment while remaining a distinct browser origin. No third-party tunnel, remote logger, signature request, or transaction request is present.
+
+After recording the actual account and chain returned by the stock EVM provider, the page freezes one 13-record JSON artifact, displays its SHA-256, and offers the exact bytes for download.
 
 ## Interpretation
 
@@ -19,4 +21,4 @@ It then records the actual wallet account and chain returned by the stock EVM pr
 | Only the top frame exposes it | Child-frame isolation blocks the candidate. |
 | Top frame does not expose it | The production Web3 environment was not established; do not infer frame behavior. |
 
-Runtime capture is append-only JSONL with SHA-256 request hashes and a chained record hash. Runtime evidence is intentionally excluded from the public source repository.
+Run `python verify_capture.py <downloaded-evidence.json>` to verify the exact record set, origins, opaque sandbox messaging origin, wallet identity, artifact hash, and verdict.
